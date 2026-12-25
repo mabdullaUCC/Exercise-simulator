@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Exercise simulator</title>
+<meta name="claude:search" content="A step-by-step physiology flow chart of the cardiovascular response to exercise. The viewer picks a light jog, a hard run or a hot-day run, then follows central command, muscle vasodilation, baroreceptors, the medulla and temperature control, or predicts what rises or falls. Live numbers and bars of organ blood flow change. Fits on one screen, chart left and controls right.">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0f1719);--side:light-dark(#fff0b8,#2b2612);--ink:light-dark(#0f2a30,#ecf6f7);--soft:light-dark(#4b666c,#a9c2c7);--line:light-dark(#c9d8db,#33484d);--edge:light-dark(#d9c063,#6b5d28);--bad:light-dark(#c03328,#ff8674);--badp:light-dark(#fbe4e0,#46221d);--sen:light-dark(#6a3aa8,#c3a3ff);--senp:light-dark(#ede3fa,#33244d);--fix:light-dark(#0b7466,#5fd6c0);--fixp:light-dark(#d8f1ec,#143d37);--on:light-dark(#fff,#101517)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 Figtree,system-ui,sans-serif;overflow-x:clip}
+h1{font-size:clamp(20px,3.2vh,30px);line-height:1.05;margin:0;font-weight:700}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--sen);outline-offset:2px}
+</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700&display=swap">
+</head><body>
+<style>
+.app{display:grid;grid-template-columns:minmax(0,1fr) clamp(270px,29vw,380px);height:100%}
+main{display:flex;flex-direction:column;gap:clamp(4px,1vh,10px);padding:clamp(10px,2vh,20px) clamp(12px,1.6vw,26px);min-height:0}
+#map{flex:1 1 0;min-height:0}#map svg{display:block;width:100%;height:100%}
+#ch text{font-size:15.500px;font-weight:600;text-anchor:middle}
+.n rect{fill:transparent;stroke:var(--line);stroke-width:1.500;stroke-dasharray:4 4;transition:fill .6s,stroke .6s}
+.n text{fill:var(--ink);opacity:0;transition:opacity .6s,fill .6s}
+.n.on{cursor:pointer}.n.on rect{stroke-dasharray:none;fill:var(--p);stroke:var(--c)}.n.on text{opacity:1}
+.n.now rect{fill:var(--c)}.n.now text{fill:var(--on)}
+.n.off rect{fill:var(--bg);stroke:var(--soft)}.n.off text{fill:var(--soft);text-decoration:line-through;opacity:1}
+.bad{--c:var(--bad);--p:var(--badp)}.sen{--c:var(--sen);--p:var(--senp)}.fix{--c:var(--fix);--p:var(--fixp)}
+.e{fill:none;stroke:var(--soft);stroke-width:2.500;stroke-dasharray:1;stroke-dashoffset:1;opacity:0;transition:stroke-dashoffset .8s ease,opacity .25s}
+.e.on{stroke-dashoffset:0;opacity:1}
+.nums{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));border-top:2px solid var(--ink)}
+.nums div{padding:5px 4px 0 0;font-size:13px;color:var(--soft)}
+.nums b{display:block;font-size:clamp(18px,3.1vh,28px);line-height:1.15;color:var(--ink);white-space:nowrap}
+aside{background:var(--side);display:flex;flex-direction:column;gap:clamp(6px,1.4vh,14px);padding:clamp(10px,2vh,20px) clamp(14px,1.5vw,22px);overflow-y:auto;min-height:0}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+aside button{min-height:clamp(36px,6vh,46px);border:1px solid var(--edge);border-radius:6px;background:var(--bg);padding:3px 6px;line-height:1.15;font-size:14px;transition:background-color .4s,color .4s}
+.two button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg);font-weight:600}
+#fig{flex:1 1 90px;min-height:90px}#fig svg{display:block;width:100%;height:100%}
+#fig text{fill:var(--ink);font-size:14px}#skin{fill:light-dark(#f0cdb4,#a9785c);transition:fill 1s}#skin.cold{fill:light-dark(#c3d3e6,#6f88a6)}#skin.warm{fill:light-dark(#f2a08c,#c0614c)}#beat{transform-origin:74px 95px;animation:b 1s infinite}#tank{transition:y 1.2s,height 1.2s}@keyframes b{0%,45%,100%{transform:scale(1)}18%{transform:scale(1.3)}}
+#say{min-height:11.200em}h2{margin:0 0 4px;font-size:18px;line-height:1.2}#say p{margin:0}
+#fb{font-weight:700;margin-bottom:4px!important}
+#go,#ask button{background:var(--fix)!important;border-color:var(--fix);color:var(--on);font-weight:700;font-size:16px}
+#ask p{margin:0 0 6px;font-weight:600}
+.tri{grid-template-columns:repeat(3,minmax(0,1fr))}.loop{stroke:var(--fix);stroke-width:4}.mode button{min-height:clamp(32px,5vh,40px)}.bar{height:5px;background:var(--bg);border-radius:3px;overflow:hidden}.bar i{display:block;height:100%;background:var(--fix);transition:width .5s}
+@media(max-width:640px),(max-height:430px){.app{display:flex;flex-direction:column;height:auto}#map{height:300px;flex:none}#fig{height:140px;flex:none}aside button{min-height:44px}#say{min-height:9em}}
+@media (prefers-reduced-motion:reduce){*,*::before{transition:none!important;animation:none!important}}
+</style>
+<div class="app">
+<main>
+<h1>What happens when you exercise?</h1>
+<div id="map"><svg id="ch" viewBox="0 0 1000 610" role="group" aria-label="Flow chart of the response to exercise"><defs><marker id="m" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10Z" fill="var(--soft)"/></marker><marker id="g" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="3.6" markerHeight="3.6" orient="auto"><path d="M0 0L10 5L0 10Z" fill="var(--fix)"/></marker></defs><g id="es"></g><g id="ns"></g></svg></div>
+<div class="nums" id="nums"></div>
+</main>
+<aside>
+<div class="two tri" role="group" aria-label="Effort" id="ty"></div>
+<div class="two mode" role="group" aria-label="Mode"><button type="button" id="ex">Explain</button><button type="button" id="pr">Predict first</button></div>
+<div id="fig"><svg viewBox="0 0 270 126" role="img" aria-labelledby="ft"><title id="ft">Blood flow to each part of the body</title><text x="2" y="14" font-weight="700">Blood flow, L/min</text><g id="cl"></g></svg></div>
+<div id="say" aria-live="polite"><p id="fb"></p><h2 id="t"></h2><p id="x"></p></div>
+<div id="ask" hidden><p id="q"></p><div class="two"><button type="button" id="up">↑ Rises</button><button type="button" id="dn">↓ Falls</button></div></div>
+<button type="button" id="go">Next</button>
+<div class="bar"><i id="pb"></i></div>
+<div class="two"><button type="button" id="bk">Back</button><button type="button" id="pl">Play all</button></div>
+</aside>
+</div>
+<script>
+{
+const $=i=>document.getElementById(i),calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+// id: [centre x, centre y, type, line 1, line 2, width]
+const ND={ctx:[85,45,'bad','Brain cortex','decides to move'],exe:[255,45,'bad','Exercise',''],met:[425,45,'bad','↑↑ Muscle','metabolism'],vm:[595,45,'bad','Vasodilators','build up'],mr:[765,45,'bad','↓↓ Muscle','resistance'],tpr:[920,45,'bad','↓ Total peri-','pheral resistance',142],ap:[920,125,'bad','↓ Arterial','pressure'],
+cc:[85,165,'sen','↑ Central','command'],heat:[425,125,'bad','↑ Heat','production'],hyp:[425,205,'sen','↑ Hypothalamic','temperature'],mrec:[595,165,'sen','↑ Muscle','receptor activity'],bar:[920,205,'sen','↓ Baroreceptor','firing'],med:[620,300,'sen','Medullary cardiovascular centres','(aiming for a higher set point)',330],
+par:[920,385,'fix','↓ Parasympa-','thetic activity'],sym:[700,385,'fix','↑ Sympathetic','activity'],ssk:[385,385,'fix','↓ Sympathetic','activity to skin'],swe:[130,385,'fix','↑ Sweat gland','activity'],
+hr:[920,470,'fix','↑ Heart rate',''],con:[770,470,'fix','↑ Contractility',''],ven:[620,470,'fix','↑ Venous tone','(most organs)'],art:[470,470,'fix','↑ Arteriolar','tone (organs)'],sv2:[300,470,'fix','↓ Venous tone','(skin)'],sa2:[150,470,'fix','↓ Arteriolar','tone (skin)'],
+co2:[845,560,'fix','↑ Cardiac','output'],map2:[545,560,'fix','Arterial pressure','held or raised'],mfl:[385,560,'fix','↑↑ Muscle','blood flow'],hls:[150,560,'fix','Heat lost','from skin']};
+const ED=[['ctx','exe','M154 45H182'],['ctx','cc','M85 67V139'],['exe','met','M324 45H352'],['met','vm','M494 45H522'],['met','heat','M425 67V99'],['vm','mr','M664 45H692'],['vm','mrec','M595 67V139'],['mr','tpr','M834 45H846'],['tpr','ap','M920 67V99'],['ap','bar','M920 147V179'],['heat','hyp','M425 147V179'],
+['cc','med','M85 187V312H451'],['hyp','med','M425 227V290H451'],['mrec','med','M595 187V274'],['bar','med','M920 227V300H789'],
+['med','par','M760 322V343H920V359'],['med','sym','M700 322V359'],['med','ssk','M480 322V343H385V359',1],['hyp','swe','M356 205H130V359'],
+['par','hr','M935 407V444'],['sym','hr','M700 407V428H900V444'],['sym','con','M700 407V428H770V444'],['sym','ven','M700 407V428H620V444'],['sym','art','M700 407V428H470V444'],['ssk','sv2','M385 407V428H300V444'],['ssk','sa2','M385 407V428H170V444'],['swe','sa2','M130 407V444'],
+['hr','co2','M920 492V515H865V534'],['con','co2','M770 492V515H825V534'],['ven','co2','M620 492V515H825V534'],['co2','map2','M776 560H618'],['art','map2','M470 492V515H545V534'],['map2','mfl','M476 560H458'],['sa2','hls','M150 492V534'],['sv2','hls','M300 492V515H170V534']];
+// [heart rate, stroke volume, resistance, temperature, then share of output: muscle, skin, gut and kidney, heart and brain]
+const N0=[70,70,19,37,.2,.06,.47,.27];
+const TY=[
+{n:'Light jog',u:[70,70,9.5,37,.55,.05,.24,.16],h:[105,85,9.5,37.2,.57,.05,.24,.14],v:[105,95,9.8,37.2,.6,.07,.2,.13],e:'Output doubles while resistance halves, so MAP rises only slightly, to about 98. Extra flow goes to working muscle.'},
+{n:'Hard run',hot:1,u:[70,70,5,37,.7,.03,.14,.13],h:[170,100,5,38.5,.8,.03,.1,.07],v:[170,112,5.9,38.5,.84,.04,.05,.07],w:[170,112,5.6,38.5,.8,.09,.04,.07],e:'Output nearly quadruples and MAP rises only to about 107. Muscle takes around 80% of the flow.'},
+{n:'Hot-day run',hot:1,u:[70,70,5,37,.7,.03,.14,.13],h:[180,92,5,39,.8,.03,.1,.07],v:[180,104,5.9,39,.84,.04,.05,.07],w:[180,102,5.3,39,.75,.15,.03,.07],e:'Skin and muscle now compete for blood. The heart works faster, yet MAP is lower than on a cool day.'}];
+let k=0,predict=0,i=0,score=[0,0],tried={},timer=0,cur=[...N0],run=0,box=[0,0,1000,610],camRun=0;
+function build(T){const u=T.u,hot=T.hot;
+return[['At rest','MAP is 93. The gut and kidneys take the largest share of blood. Choose an effort, then press Next.',[],N0],
+['The brain starts it','The cortex tells the muscles to move and warns the medulla at the same moment. This is central command.',['ctx','exe','cc'],N0],
+['Muscles burn more fuel','Metabolism climbs, so carbon dioxide, potassium, adenosine and acid build up locally.',['met','vm'],N0,'Vasodilator chemicals in muscle:',1],
+['Muscle arterioles open','The chemicals relax arterioles on the spot, with no nerves needed. Muscle is so large that total resistance falls.',['mr','tpr'],u,'Total peripheral resistance:',0],
+['Pressure starts to drop','Lower resistance pulls arterial pressure down, so baroreceptors fire less. The MAP shown is what would happen with no reflexes; in life it barely dips.',['ap','bar'],u,'Baroreceptor firing:',0],
+['The target moves up','Working muscle signals through its own receptors. With central command, this raises the pressure the medulla aims for.',['mrec'],u,'The blood pressure set point:',1],
+...(hot?[['The body heats up','Working muscle makes heat, which the hypothalamus senses.',['heat','hyp'],[...u.slice(0,3),T.h[3],...u.slice(4)],'Core temperature:',1]]:[]),
+['The medulla responds','Pressure is below the new target, so vagal braking eases and sympathetic drive rises.',['med','par','sym'],[...u.slice(0,3),T.h[3],...u.slice(4)],'Sympathetic activity:',1],
+['The heart speeds up','It beats faster and harder. This is the main way output rises.',['hr','con'],T.h,'Heart rate:',1],
+['Other organs give up blood','Arterioles tighten in the gut and kidneys, sending flow to muscle. Tight veins return more blood to the heart.',['ven','art'],T.v,'Resistance in gut and kidneys:',1],
+...(hot?[['The skin opens to lose heat','Sympathetic tone to skin vessels falls, and separate cholinergic nerves switch on sweating.',['ssk','swe','sv2','sa2','hls'],T.w,'Skin blood flow:',1]]:[]),
+[hot?'Pressure and heat, balanced':'Pressure held, muscles fed',T.e+(hot?'':' Little heat builds up, so the skin route stays off.'),['co2','map2','mfl'],T.w||T.v]]}
+const steps=()=>build(TY[k]),at=(id,S=steps())=>S.findIndex(s=>s[2].includes(id));
+$('ty').innerHTML=TY.map((t,j)=>`<button type="button" id="y${j}">${t.n}</button>`).join('');
+$('es').innerHTML=ED.map((e,j)=>`<path class="e${e[0][0]==='L'?' loop':''}" id="e${j}" pathLength="1" d="${e[2]}"/>`).join('');
+$('ns').innerHTML=Object.entries(ND).map(([q,n])=>{const w=n[5]||138;return`<g class="n ${n[2]}" id="n-${q}"><rect x="${n[0]-w/2}" y="${n[1]-22}" width="${w}" height="44" rx="6"/><text x="${n[0]}" y="${n[1]+(n[4]?-3:5)}">${n[3]}</text><text x="${n[0]}" y="${n[1]+14}">${n[4]}</text></g>`}).join('');
+const arrow=(a,b)=>{const r=a/b-1;return Math.abs(r)<.02?'↔':r>0?'↑':'↓'};
+function nums(v){cur=v;const co=v[0]*v[1]/1000,m=co*v[2];$('nums').innerHTML=[['Heart rate',v[0],70,0,'bpm'],['SV',v[1],70,0,'mL'],['CO',co,4.9,1,'L/min'],['TPR',v[2],19,1,'units'],['Temp',v[3],37,1,'°C'],['MAP',m,93.1,0,'mmHg']].map(a=>`<div>${a[0]}<b>${arrow(a[1],a[2])} ${a[1].toFixed(a[3])}</b>${a[4]}</div>`).join('');
+$('cl').innerHTML=[['Muscle','--bad'],['Skin','--fix'],['Gut, kidneys','--sen'],['Heart, brain','--soft']].map((a,j)=>{const f=v[4+j]*co,y=40+j*26,w=Math.max(1,f*7.6);return`<text x="2" y="${y}">${a[0]}</text><rect x="96" y="${y-13}" width="${w.toFixed(1)}" height="16" rx="2" fill="var(${a[1]})"/><text x="${(102+w).toFixed(1)}" y="${y}" font-weight="700">${f.toFixed(1)}</text>`}).join('');
+}
+function tween(ms,f){let t0=0;const go=n=>{t0=t0||n;const p=Math.min(1,(n-t0)/ms);if(f(p*p*(3-2*p))!==false&&p<1)requestAnimationFrame(go)};if(calm)f(1);else requestAnimationFrame(go)}
+function camera(jump){
+const W=$('map').clientWidth,HH=$('map').clientHeight,S=steps(),s=S[i];if(!W||!HH)return;
+let to=[0,0,1000,610];
+if(Math.min(W/1000,HH/610)<.72&&i>0&&i<S.length-1){const z=.92,w=Math.min(1000,W/z),h=Math.min(610,HH/z),ids=s[2],xs=ids.map(q=>ND[q][0]),ys=ids.map(q=>ND[q][1]);
+const cx=(Math.min(...xs)+Math.max(...xs))/2,cy=(Math.min(...ys)+Math.max(...ys))/2;to=[Math.max(0,Math.min(1000-w,cx-w/2)),Math.max(0,Math.min(610-h,cy-h/2)),w,h]}
+const from=[...box],id=++camRun,set=()=>$('ch').setAttribute('viewBox',box.map(v=>v.toFixed(1)).join(' '));
+if(jump){box=to;return set()}
+tween(900,e=>{if(id!==camRun)return false;box=from.map((a,q)=>a+(to[q]-a)*e);set()})}
+function show(jump){
+const S=steps(),s=S[i],T=TY[k],lit={};
+for(const q in ND){const p=at(q,S),g=$('n-'+q),blk=false,y=p>=0&&p<=i;lit[q]=y&&!blk;g.classList.toggle('on',lit[q]);g.classList.toggle('off',blk&&y);g.classList.toggle('now',p===i&&!blk);
+if(y){g.setAttribute('tabindex','0');g.setAttribute('role','button');g.setAttribute('aria-label',`${ND[q][3]} ${ND[q][4]}: go to this step`);g.removeAttribute('aria-hidden')}else{['tabindex','role','aria-label'].forEach(a=>g.removeAttribute(a));g.setAttribute('aria-hidden','true')}}
+ED.forEach((e,j)=>{const y=lit[e[0]]&&lit[e[1]];$('e'+j).classList.toggle('on',y);if(y)$('e'+j).setAttribute('marker-end',e[0][0]==='L'?'url(#g)':'url(#m)');else $('e'+j).removeAttribute('marker-end')});
+$('t').textContent=s[0];$('x').textContent=s[1];
+if(!calm&&!jump)[$('t'),$('x')].forEach(e=>e.animate([{opacity:0},{opacity:1}],{duration:600}));
+const n=S[i+1],asks=predict&&n&&n[4];$('ask').hidden=!asks;$('go').hidden=!!asks;if(asks)$('q').textContent='What happens next? '+n[4];
+$('go').textContent=i===0?'Start':n?'Next':'Start again';$('pb').style.width=i/(S.length-1)*100+'%';
+[['ex',!predict],['pr',predict],...TY.map((_,j)=>['y'+j,j===k])].forEach(([b,v])=>$(b).setAttribute('aria-pressed',!!v));
+$('pl').textContent=timer?'Pause':'Play all';
+const id=++run,f=[...cur];if(jump)nums(s[3]);else tween(900,e=>{if(id!==run)return false;nums(f.map((a,q)=>a+(s[3][q]-a)*e))});
+camera(jump)}
+const halt=()=>{clearTimeout(timer);timer=0};
+function move(j,note=''){i=Math.max(0,Math.min(steps().length-1,j));$('fb').textContent=note;show()}
+function next(){const end=i===steps().length-1;if(end){score=[0,0];tried={}}move(end?0:i+1)}
+$('go').onclick=()=>{halt();next()};$('bk').onclick=()=>{halt();move(i-1)};
+[['up',1],['dn',0]].forEach(([b,a])=>$(b).onclick=()=>{const right=steps()[i+1][5]===a,key=k+'-'+(i+1);if(!tried[key]){tried[key]=1;score[1]++;if(right)score[0]++}move(i+1,`${right?'Correct.':'Not this time: it '+(a?'falls':'rises')+'.'} Score ${score[0]} of ${score[1]}`);($('ask').hidden?$('go'):$('up')).focus({preventScroll:true})});
+$('ex').onclick=()=>{predict=0;$('fb').textContent='';show()};$('pr').onclick=()=>{halt();predict=1;show()};
+TY.forEach((_,j)=>$('y'+j).onclick=()=>{halt();k=j;move(i?1:0)});
+$('pl').onclick=()=>{if(timer){halt();return show()}predict=0;if(i===steps().length-1)i=0;const go=()=>{if(i>=steps().length-1){halt();return show()}timer=setTimeout(go,6000);move(i+1)};go()};
+for(const q in ND){const g=$('n-'+q),f=()=>{const p=at(q);if(p>=0&&p<=i){halt();move(p)}};g.onclick=f;g.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();f()}}}
+addEventListener('keydown',e=>{if(e.key==='ArrowRight'&&!$('go').hidden&&i<steps().length-1){halt();next()}if(e.key==='ArrowLeft'){halt();move(i-1)}});
+const start=d=>{if(d){k=TY[d.k]?d.k:0;predict=d.predict?1:0;i=Math.max(0,Math.min(steps().length-1,d.i|0));if(Array.isArray(d.score))score=d.score;tried=d.tried||{}}show(true)};
+start();const hot=window.claude?.hot;hot?.snapshot?.(()=>({k,predict,i,score,tried}));if(hot?.ready)hot.ready(start);else if(hot?.data)start(hot.data);
+const ro=new ResizeObserver(()=>camera(true));ro.observe($('map'));
+}
+</script>
+</body></html>
